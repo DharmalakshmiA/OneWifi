@@ -44,8 +44,8 @@ extern int wifidb_update_gas_config(UINT advertisement_id, wifi_GASConfiguration
 extern int update_wifi_vap_info(char *vap_name,wifi_vap_info_t *config,rdk_wifi_vap_info_t *rdk_config);
 extern int update_wifi_interworking_config(char *vap_name, wifi_InterworkingElement_t *config);
 extern int update_wifi_global_config(wifi_global_param_t *config);
-extern int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_radio_interworking_t *config);
-extern int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_radio_interworking_t *config);
+extern int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_interworking_t *config);
+extern int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_interworking_t *config);
 extern int update_wifi_gas_config(UINT advertisement_id, wifi_GASConfiguration_t *gas_info);
 extern int wifidb_update_wifi_cac_config(wifi_vap_info_map_t *config);
 extern int wifidb_update_wifi_radio_config(int radio_index, wifi_radio_operationParam_t *config, wifi_radio_feature_param_t *feat_config);
@@ -301,14 +301,15 @@ static int init_interworking_config_default(int vapIndex,
     interworking.uesa = 0;
     interworking.hessOptionPresent = 1;
     strcpy(interworking.hessid,"11:22:33:44:55:66");
-    if (isVapHotspot(vapIndex))    //Xfinity hotspot vaps
+    if (isVapHotspotSecure5g(vapIndex) || isVapHotspotSecure6g(vapIndex))
     {
-         interworking.accessNetworkType = 2;
+        interworking.accessNetworkType = 2;
+        interworking.venueOptionPresent = 1;
     } else {
-         interworking.accessNetworkType = 0;
+        interworking.accessNetworkType = 0;
+        interworking.venueOptionPresent = 0;
     }
 
-    interworking.venueOptionPresent = 1;
     interworking.venueGroup = 0;
     interworking.venueType = 0;
 
@@ -679,9 +680,9 @@ static int init_vap_config_default(int vap_index, wifi_vap_info_t *config,
 
         // ANQP/Passpoint defaults are radio level and exist only for hotspot secure vaps
         if (isVapHotspotSecure(vap_index)) {
-            wifi_radio_interworking_t *def_payload = Get_wifi_radio_interworking_payload(vap_index);
+            wifi_interworking_t *def_payload = Get_wifi_radio_interworking_payload(vap_index);
             if (def_payload != NULL) {
-                memset(def_payload, 0, sizeof(wifi_radio_interworking_t));
+                memset(def_payload, 0, sizeof(wifi_interworking_t));
                 snprintf((char *)def_payload->anqp.anqpParameters, sizeof(def_payload->anqp.anqpParameters), "%s", DEFAULT_ANQP_STR_DATA);
                 snprintf((char *)def_payload->passpoint.hs2Parameters, sizeof(def_payload->passpoint.hs2Parameters), "%s", DEFAULT_PASSPOINT_STR_DATA);
             }
@@ -753,7 +754,12 @@ void init_wifidb_data(void)
         }
 
         init_vap_config_default(vap_index, vapInfo, rdkVapInfo);
-        init_interworking_config_default(vap_index, &vapInfo->u.bss_info.interworking);
+        if (isVapHotspotSecure(vap_index)) {
+            wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(vap_index);
+            if (iw_payload != NULL) {
+                init_interworking_config_default(vap_index, &iw_payload->interworking);
+            }
+        }
 	init_gas_config_default(&g_wifidb->global_config.gas_config);
 
     }
@@ -986,12 +992,12 @@ int update_wifi_global_config(wifi_global_param_t *config)
     return 0;
 }
 
-int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_radio_interworking_t *config)
+int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_interworking_t *config)
 {
     return 0;
 }
 
-int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_radio_interworking_t *config)
+int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_interworking_t *config)
 {
     return 0;
 }

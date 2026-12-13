@@ -1002,7 +1002,7 @@ int webconfig_hal_vap_apply_by_name(wifi_ctrl_t *ctrl, webconfig_subdoc_decoded_
     public_vaps_data_t pub;
     rdk_wifi_vap_info_t *mgr_rdk_vap_info, *rdk_vap_info;
     rdk_wifi_vap_info_t tgt_rdk_vap_info;
-    wifi_radio_interworking_t *new_payload = NULL, *payload_backup = NULL;
+    wifi_interworking_t *new_payload = NULL, *payload_backup = NULL;
     bool payload_changed = false;
     wifi_vap_security_t received_security;
     bool security_resolved, config_changed;
@@ -1187,7 +1187,7 @@ int webconfig_hal_vap_apply_by_name(wifi_ctrl_t *ctrl, webconfig_subdoc_decoded_
 
             if (payload_changed) {
                 // vap_svc_public_update reads the radio payload from mgr, so publish it before apply
-                payload_backup = (wifi_radio_interworking_t *)malloc(sizeof(wifi_radio_interworking_t));
+                payload_backup = (wifi_interworking_t *)malloc(sizeof(wifi_interworking_t));
                 if (payload_backup == NULL) {
                     wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Failed to allocate memory.\n",
                         __func__, __LINE__);
@@ -1197,9 +1197,9 @@ int webconfig_hal_vap_apply_by_name(wifi_ctrl_t *ctrl, webconfig_subdoc_decoded_
                 }
                 pthread_mutex_lock(&mgr->data_cache_lock);
                 memcpy(payload_backup, &radio->interworking_payload,
-                    sizeof(wifi_radio_interworking_t));
+                    sizeof(wifi_interworking_t));
                 memcpy(&radio->interworking_payload, new_payload,
-                    sizeof(wifi_radio_interworking_t));
+                    sizeof(wifi_interworking_t));
                 pthread_mutex_unlock(&mgr->data_cache_lock);
             }
 
@@ -1208,7 +1208,7 @@ int webconfig_hal_vap_apply_by_name(wifi_ctrl_t *ctrl, webconfig_subdoc_decoded_
                 if (payload_backup != NULL) {
                     pthread_mutex_lock(&mgr->data_cache_lock);
                     memcpy(&radio->interworking_payload, payload_backup,
-                        sizeof(wifi_radio_interworking_t));
+                        sizeof(wifi_interworking_t));
                     pthread_mutex_unlock(&mgr->data_cache_lock);
                     free(payload_backup);
                     payload_backup = NULL;

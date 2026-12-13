@@ -273,9 +273,9 @@ void update_sample_app_subdoc_vap_data(webconfig_consumer_t *consumer, webconfig
                         memcpy(local_vaps, recv_vaps, sizeof(wifi_vap_info_t));
                         if (strncmp(recv_vaps->vap_name, "hotspot_secure",
                                 strlen("hotspot_secure")) == 0) {
-                            const wifi_radio_interworking_t *decoded_payload =
+                            const wifi_interworking_t *decoded_payload =
                                 &params->radios[i].interworking_payload;
-                            wifi_radio_interworking_t *cached_payload =
+                            wifi_interworking_t *cached_payload =
                                 &consumer->radios[i].interworking_payload;
                             if (decoded_payload->anqp.anqpParameters[0] != '\0') {
                                 memcpy(&cached_payload->anqp, &decoded_payload->anqp,
@@ -2866,8 +2866,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // iot
@@ -2887,8 +2885,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // hotspot open
@@ -2904,8 +2900,6 @@ void set_test_data_vaps()
     vap->u.bss_info.showSsid = true;
 
     vap->u.bss_info.security.mode = wifi_security_mode_none;
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -2925,8 +2919,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.encr = wifi_encryption_aes;
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -2951,8 +2943,6 @@ void set_test_data_vaps()
     strcpy((char *)vap->u.bss_info.security.u.radius.ip, "192.20.1.8");
     vap->u.bss_info.security.u.radius.s_port = 22;
     strcpy((char *)vap->u.bss_info.security.u.radius.s_ip, "192.20.1.9");
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -2979,8 +2969,6 @@ void set_test_data_vaps()
     strcpy((char *)vap->u.bss_info.security.u.radius.s_ip, "192.20.1.9");
 
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // mesh backhaul
@@ -2999,8 +2987,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.encr = wifi_encryption_aes;
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -3047,8 +3033,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test2webconf");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // iot
@@ -3068,8 +3052,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // hotspot open
@@ -3085,8 +3067,6 @@ void set_test_data_vaps()
     vap->u.bss_info.showSsid = true;
 
     vap->u.bss_info.security.mode = wifi_security_mode_none;
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -3106,8 +3086,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.encr = wifi_encryption_aes;
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
@@ -3133,8 +3111,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.u.radius.s_port = 22;
     strcpy((char *)vap->u.bss_info.security.u.radius.s_ip, "192.20.1.9");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // lnf radius
@@ -3159,8 +3135,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.u.radius.s_port = 22;
     strcpy((char *)vap->u.bss_info.security.u.radius.s_ip, "192.20.1.9");
 
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
-
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 
     // mesh backhaul
@@ -3179,8 +3153,6 @@ void set_test_data_vaps()
     vap->u.bss_info.security.encr = wifi_encryption_aes;
     vap->u.bss_info.security.mfp = wifi_mfp_cfg_disabled;
     strcpy(vap->u.bss_info.security.u.key.key, "test1webconf");
-
-    strcpy(vap->u.bss_info.interworking.hessid, "11:22:33:44:55:66");
 
     strcpy(vap->u.bss_info.beaconRateCtl, "12345");
 

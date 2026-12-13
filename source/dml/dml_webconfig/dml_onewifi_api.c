@@ -286,7 +286,7 @@ void update_dml_subdoc_vap_data(webconfig_subdoc_data_t *data)
                     if (is_vap_hotspot_secure(&params->hal_cap.wifi_prop, vap->vap_index)) {
                         memcpy(&webconfig_dml.radios[i].interworking_payload,
                             &params->radios[i].interworking_payload,
-                            sizeof(wifi_radio_interworking_t));
+                            sizeof(wifi_interworking_t));
                         wifi_util_dbg_print(WIFI_DMCLI, "%s:%d: radio:%u passpoint.enable:%d cached from xfinity subdoc\n", __func__, __LINE__, i,
                             webconfig_dml.radios[i].interworking_payload.passpoint.enable);
                     }
@@ -1142,6 +1142,31 @@ rdk_wifi_radio_t *get_dml_cache_interworking_radio_config(const wifi_vap_info_t 
     uint8_t radio_index = isVapHotspotSecure(vap_info->vap_index) ?
         vap_info->radio_index : 0;
     return get_dml_cache_radio_map_param(radio_index);
+}
+
+// Interworking element of the radio a VAP maps to. Only the hotspot secure VAPs own one; for every
+// other VAP a scratch copy of the radio 0 element is returned, so reads see the radio 0 default and
+// writes are dropped.
+wifi_InterworkingElement_t *get_dml_cache_interworking_element(const wifi_vap_info_t *vap_info)
+{
+    static wifi_InterworkingElement_t scratch;
+    rdk_wifi_radio_t *radio = NULL;
+
+    if (vap_info != NULL) {
+        if (isVapHotspotSecure(vap_info->vap_index)) {
+            radio = get_dml_cache_radio_map_param(vap_info->radio_index);
+            if (radio != NULL) {
+                return &radio->interworking_payload.interworking;
+            }
+        }
+        radio = get_dml_cache_radio_map_param(0);
+    }
+    if (radio != NULL) {
+        memcpy(&scratch, &radio->interworking_payload.interworking, sizeof(scratch));
+    } else {
+        memset(&scratch, 0, sizeof(scratch));
+    }
+    return &scratch;
 }
 
 wifi_radio_operationParam_t* get_dml_cache_radio_map(uint8_t radio_index)
@@ -2173,7 +2198,6 @@ bool wifi_factory_reset(bool factory_reset_all_vaps)
             }
 
             wifidb_init_vap_config_default(vap_index,default_vap,&rdk_default_vap);
-            wifidb_init_interworking_config_default(vap_index,&default_vap->u.bss_info.interworking);
             memcpy((unsigned char *)p_vapInfo,(unsigned char *)default_vap,sizeof(wifi_vap_info_t));
 #if !defined(_WNXL11BWL_PRODUCT_REQ_) && !defined(_PP203X_PRODUCT_REQ_) && !defined(_MERCURY_PRODUCT_REQ_)
             if(rdk_default_vap.exists == false) {

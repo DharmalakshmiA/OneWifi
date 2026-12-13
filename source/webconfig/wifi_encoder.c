@@ -1388,18 +1388,11 @@ webconfig_error_t encode_hotspot_open_vap_object(const wifi_vap_info_t *vap_info
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
     return webconfig_error_none;
 }
 
 webconfig_error_t encode_hotspot_secure_vap_object(const wifi_vap_info_t *vap_info,
-    const rdk_wifi_vap_info_t *rdk_vap_info, const wifi_radio_interworking_t *payload, cJSON *vap_obj)
+    const rdk_wifi_vap_info_t *rdk_vap_info, const wifi_interworking_t *payload, cJSON *vap_obj)
 {
     cJSON *obj;
     bool is_6g;
@@ -1425,16 +1418,17 @@ webconfig_error_t encode_hotspot_secure_vap_object(const wifi_vap_info_t *vap_in
         return webconfig_error_encode;
     }
 
+    // the interworking data is held per radio
+    if (payload == NULL) {
+        return webconfig_error_none;
+    }
+
     obj = cJSON_CreateObject();
     cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
+    if (encode_interworking_common_object(&payload->interworking, obj) != webconfig_error_none) {
         wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
         return webconfig_error_encode;
 
-    }
-
-    if (payload == NULL) {
-        return webconfig_error_none;
     }
 
     webconfig_error_t ret = encode_anqp_object(vap_info->vap_name, obj, payload->anqp.anqpParameters);
@@ -1472,13 +1466,6 @@ webconfig_error_t encode_lnf_psk_vap_object(const wifi_vap_info_t *vap_info,
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
 
     return webconfig_error_none;
 }
@@ -1503,13 +1490,6 @@ webconfig_error_t encode_lnf_radius_vap_object(const wifi_vap_info_t *vap_info,
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
 
     return webconfig_error_none;
 }
@@ -1533,13 +1513,6 @@ webconfig_error_t encode_mesh_backhaul_vap_object(const wifi_vap_info_t *vap_inf
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
 
     return webconfig_error_none;
 }
@@ -1563,13 +1536,6 @@ webconfig_error_t encode_iot_vap_object(const wifi_vap_info_t *vap_info,
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
 
     return webconfig_error_none;
 }
@@ -1593,13 +1559,6 @@ webconfig_error_t encode_private_vap_object(const wifi_vap_info_t *vap_info,
         return webconfig_error_encode;
     }
 
-    obj = cJSON_CreateObject();
-    cJSON_AddItemToObject(vap_obj, "Interworking", obj);
-    if (encode_interworking_common_object(&vap_info->u.bss_info.interworking, obj) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d Interworking object encode failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_encode;
-
-    }
      return webconfig_error_none;
 }
 

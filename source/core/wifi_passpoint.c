@@ -198,7 +198,7 @@ void process_passpoint_event(wifi_anqp_context_t *anqpReq)
         return;
     }
       
-    wifi_radio_interworking_t *radio_payload = Get_wifi_radio_interworking_payload(apIns);
+    wifi_interworking_t *radio_payload = Get_wifi_radio_interworking_payload(apIns);
     if (radio_payload == NULL) {
         wifi_util_dbg_print(WIFI_PASSPOINT, "%s:%d: Missing radio interworking payload for AP: %d\n",
             __func__, __LINE__, apIns);
@@ -854,15 +854,14 @@ INT WiFi_SetANQPConfig(uint8_t vapIndex, char *JSON_STR)
         apIns = 0;
     }
 
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);//ONE_WIFI
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);//ONE_WIFI
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
 	return RETURN_ERR;
     }
-    wifi_radio_interworking_t anqpData;
+    wifi_interworking_t anqpData;
     char anqp_parameters[sizeof(anqpData.anqp.anqpParameters)] = {0};
-    wifi_InterworkingElement_t interworking;
     cJSON *mainEntry = NULL;
 
     if(!JSON_STR){
@@ -885,11 +884,11 @@ INT WiFi_SetANQPConfig(uint8_t vapIndex, char *JSON_STR)
     }
    
     memset(&anqpData, 0, sizeof(anqpData));
-    (void)memset(&interworking, 0, sizeof(interworking));
-    wifi_getApInterworkingElement(apIns,&interworking);
+    // the live interworking element drives the validation of the scratch payload
+    wifi_getApInterworkingElement(apIns, &anqpData.interworking);
 
 #ifndef LINUX_VM_PORT
-    if (validate_anqp(mainEntry, &interworking, &anqpData, &execRetVal) != 0) {
+    if (validate_anqp(mainEntry, &anqpData, &execRetVal) != 0) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed. Error: %s\n", __func__, __LINE__,execRetVal.ErrorMsg);
         cJSON_Delete(passPointCfg);
         return RETURN_ERR;
@@ -938,7 +937,7 @@ INT WiFi_SaveANQPCfg(uint8_t vapIndex)
     char *buffer = NULL;
     int len = 0;
 
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(vapIndex - 1);//ONE_WIFI
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(vapIndex - 1);//ONE_WIFI
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, vapIndex);
@@ -1036,7 +1035,7 @@ INT CosaDmlWiFi_InitANQPConfig(PCOSA_DML_WIFI_AP_CFG pCfg_t)
 void WiFi_UpdateANQPVenueInfo(uint8_t vapIndex)
 {
     int apIns = vapIndex - 1;
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
@@ -1075,16 +1074,15 @@ INT WiFi_SetHS2Config(uint8_t vapIndex, char *JSON_STR)
         wifi_util_dbg_print(WIFI_PASSPOINT, "%s:%d: Invalid AP Index. Setting to 1\n", __func__, __LINE__);
         apIns = 0;
     }
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
 	return RETURN_ERR;
     }
     
-    wifi_radio_interworking_t passpointCfg;
+    wifi_interworking_t passpointCfg;
     char hs2_parameters[sizeof(passpointCfg.passpoint.hs2Parameters)] = {0};
-    wifi_InterworkingElement_t interworking;
     cJSON *mainEntry = NULL;
     
     if(!JSON_STR){
@@ -1113,10 +1111,10 @@ INT WiFi_SetHS2Config(uint8_t vapIndex, char *JSON_STR)
 #endif
 
     memset(&passpointCfg, 0, sizeof(passpointCfg));
-    (void)memset(&interworking, 0, sizeof(interworking));
-    wifi_getApInterworkingElement(apIns,&interworking);//TBD -A
+    // the live interworking element drives the validation of the scratch payload
+    wifi_getApInterworkingElement(apIns, &passpointCfg.interworking);//TBD -A
 #ifndef LINUX_VM_PORT
-    if (validate_passpoint(mainEntry, &interworking, &passpointCfg, &execRetVal) != 0) {
+    if (validate_passpoint(mainEntry, &passpointCfg, &execRetVal) != 0) {
        wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed. Error: %s\n", __func__, __LINE__,execRetVal.ErrorMsg);
        cJSON_Delete(passPointObj);
        return RETURN_ERR;
@@ -1167,7 +1165,7 @@ INT WiFi_SetHS2Status(uint8_t vapIndex, BOOL bValue, BOOL setToPSM)
         wifi_util_dbg_print(WIFI_PASSPOINT, "%s:%d: Invalid AP Index. Return\n", __func__, __LINE__);
         return RETURN_ERR;
     }
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns - 1);//ONE_WIFI
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns - 1);//ONE_WIFI
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
@@ -1205,7 +1203,7 @@ INT WiFi_SaveHS2Cfg(uint8_t vapIndex)
     int len = 0;
 
     apIns = vapIndex;
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns - 1);//ONE_WIFI
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns - 1);//ONE_WIFI
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
@@ -1279,7 +1277,7 @@ INT WiFi_GetWANMetricsFromConfig(const wifi_HS2_WANMetrics_t *metrics, char *WAN
 }
 
 
-void WiFi_GetHS2StatsFromConfig(wifi_radio_interworking_t *pCfg)
+void WiFi_GetHS2StatsFromConfig(wifi_interworking_t *pCfg)
 {
     cJSON *mainEntry = NULL;
     cJSON *statsParam = NULL;
@@ -1331,7 +1329,7 @@ void WiFi_GetHS2StatsFromConfig(wifi_radio_interworking_t *pCfg)
 }
 
 
-INT WiFi_SaveInterworkingWebconfig(const wifi_radio_interworking_t *interworking_data, int apIns)
+INT WiFi_SaveInterworkingWebconfig(const wifi_interworking_t *interworking_data, int apIns)
 {
 #if defined(FEATURE_SUPPORT_PASSPOINT)
 
@@ -1340,7 +1338,7 @@ INT WiFi_SaveInterworkingWebconfig(const wifi_radio_interworking_t *interworking
         return RETURN_ERR;
     }//ONE_WIFI
     
-    wifi_radio_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
+    wifi_interworking_t *pCfg = Get_wifi_radio_interworking_payload(apIns);
     if(pCfg == NULL)
     {
         wifi_util_dbg_print(WIFI_CTRL, "%s: wrong vapIndex:%d \n", __FUNCTION__, apIns);
@@ -1377,6 +1375,9 @@ Description : Populates the vAP object pCfg with default values for
 
 INT WiFi_DefaultInterworkingConfig(uint8_t vapIndex)
 {      	
+    if (!isVapHotspotSecure(vapIndex)) {
+        return RETURN_OK;
+    }
     wifi_InterworkingElement_t *pCfg = Get_wifi_object_interworking_element(vapIndex);
     if(pCfg == NULL)
     {
@@ -1419,6 +1420,9 @@ Description : Check for Saved Configuration.
 INT WiFi_InitInterworkingElement (uint8_t vapIndex)
 {
 #if defined (FEATURE_SUPPORT_PASSPOINT)
+    if (!isVapHotspotSecure(vapIndex)) {
+        return RETURN_OK;
+    }
     wifi_InterworkingElement_t *pCfg = Get_wifi_object_interworking_element(vapIndex);
     if(pCfg == NULL)
     {

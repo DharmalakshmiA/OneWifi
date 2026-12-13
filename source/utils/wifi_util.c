@@ -4038,10 +4038,11 @@ static bool is_interworking_config_changed(const wifi_InterworkingElement_t *old
     return IS_BIN_CHANGED(old_cfg, new_cfg, sizeof(wifi_InterworkingElement_t));
 }
 
-bool is_radio_interworking_payload_changed(const wifi_radio_interworking_t *old_cfg,
-    const wifi_radio_interworking_t *new_cfg)
+bool is_radio_interworking_payload_changed(const wifi_interworking_t *old_cfg,
+    const wifi_interworking_t *new_cfg)
 {
-    return IS_BIN_CHANGED(&old_cfg->passpoint, &new_cfg->passpoint,
+    return is_interworking_config_changed(&old_cfg->interworking, &new_cfg->interworking) ||
+        IS_BIN_CHANGED(&old_cfg->passpoint, &new_cfg->passpoint,
                sizeof(wifi_passpoint_settings_t)) ||
         IS_BIN_CHANGED(&old_cfg->anqp, &new_cfg->anqp, sizeof(wifi_anqp_settings_t)) ||
         IS_BIN_CHANGED(&old_cfg->roamingConsortium, &new_cfg->roamingConsortium,
@@ -4195,8 +4196,6 @@ bool is_vap_param_config_changed(wifi_vap_info_t *vap_info_old, wifi_vap_info_t 
                 vap_info_new->u.bss_info.vapStatsEnable) ||
             IS_BIN_CHANGED(&vap_info_old->u.bss_info.security, &vap_info_new->u.bss_info.security,
                 sizeof(wifi_vap_security_t)) ||
-            is_interworking_config_changed(&vap_info_old->u.bss_info.interworking,
-                &vap_info_new->u.bss_info.interworking) ||
             IS_CHANGED(vap_info_old->u.bss_info.mac_filter_enable,
                 vap_info_new->u.bss_info.mac_filter_enable) ||
             IS_CHANGED(vap_info_old->u.bss_info.mac_filter_mode,

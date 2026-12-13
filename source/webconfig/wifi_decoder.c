@@ -202,7 +202,7 @@ webconfig_error_t decode_ipv6_address(char *ip) {
     return webconfig_error_none;
 }
 
-webconfig_error_t decode_anqp_object(const cJSON *anqp, const wifi_InterworkingElement_t *elem, wifi_radio_interworking_t *payload)
+webconfig_error_t decode_anqp_object(const cJSON *anqp, wifi_interworking_t *payload)
 {
     cJSON *anqpElement = NULL;
     cJSON *anqpList = NULL;
@@ -216,7 +216,7 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, const wifi_InterworkingE
     cJSON *passPointStats = cJSON_CreateObject(); 
     cJSON *statsMainEntry = cJSON_AddObjectToObject(passPointStats, "PassPointStats");
     cJSON *statsList = cJSON_AddArrayToObject(statsMainEntry, "ANQPResponse");
-    if(!anqp || !elem || !payload){
+    if(!anqp || !payload){
         wifi_util_dbg_print(WIFI_WEBCONFIG,"Anqp entry is NULL\n");
 	cJSON_Delete(passPointStats);
         return webconfig_error_decode;
@@ -240,9 +240,9 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, const wifi_InterworkingE
 
         //Fill in Venue Group and Type from Interworking Config
         wifi_venueNameElement_t *venueElem = (wifi_venueNameElement_t *)next_pos;
-        venueElem->venueGroup = elem->venueGroup;
+        venueElem->venueGroup = payload->interworking.venueGroup;
         next_pos += sizeof(venueElem->venueGroup);
-        venueElem->venueType = elem->venueType;
+        venueElem->venueType = payload->interworking.venueType;
         next_pos += sizeof(venueElem->venueType);
     }
 
@@ -619,7 +619,7 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, const wifi_InterworkingE
     return webconfig_error_none;
 }
 
-webconfig_error_t decode_passpoint_object(const cJSON *passpoint, const wifi_InterworkingElement_t *elem, wifi_radio_interworking_t *payload)
+webconfig_error_t decode_passpoint_object(const cJSON *passpoint, wifi_interworking_t *payload)
 {
     cJSON *mainEntry = NULL;
     cJSON *anqpElement = NULL;
@@ -628,7 +628,7 @@ webconfig_error_t decode_passpoint_object(const cJSON *passpoint, const wifi_Int
     cJSON *anqpParam = NULL;
     UCHAR *next_pos = NULL;
 
-    if(!passpoint || !elem || !payload){
+    if(!passpoint || !payload){
         wifi_util_error_print(WIFI_WEBCONFIG,"Passpoint entry is NULL\n");
         return webconfig_error_decode;
     }
@@ -637,7 +637,7 @@ webconfig_error_t decode_passpoint_object(const cJSON *passpoint, const wifi_Int
     decode_param_bool(mainEntry, "PasspointEnable", anqpParam);
     payload->passpoint.enable = (anqpParam->type & cJSON_True) ? true:false;
 
-    if((payload->passpoint.enable == true) && (elem->interworkingEnabled == false)) {
+    if((payload->passpoint.enable == true) && (payload->interworking.interworkingEnabled == false)) {
         wifi_util_error_print(WIFI_WEBCONFIG,"%s:%d: Passpoint cannot be enable when Interworking is disabled\n", __func__, __LINE__);
             //strncpy(execRetVal->ErrorMsg, "Cannot Enable Passpoint. Interworking Disabled",sizeof(execRetVal->ErrorMsg)-1);
         return webconfig_error_decode;
@@ -655,7 +655,7 @@ webconfig_error_t decode_passpoint_object(const cJSON *passpoint, const wifi_Int
     payload->passpoint.countryIE = false;
     payload->passpoint.proxyArp = false;
 
-    if((elem->accessNetworkType == 2) || (elem->accessNetworkType == 3)) {
+    if((payload->interworking.accessNetworkType == 2) || (payload->interworking.accessNetworkType == 3)) {
         payload->passpoint.l2tif = true;
     }
 
@@ -939,24 +939,26 @@ webconfig_error_t decode_interworking_common_object(const cJSON *interworking, w
     return webconfig_error_none;
 }
 
-webconfig_error_t decode_interworking_object(const cJSON *interworking, wifi_InterworkingElement_t *elem, wifi_radio_interworking_t *payload)
+webconfig_error_t decode_interworking_object(const cJSON *interworking, wifi_interworking_t *payload)
 {
     const cJSON *passpoint, *anqp;
+    wifi_InterworkingElement_t *elem;
+
+    if ((interworking == NULL) || (payload == NULL)) {
+        wifi_util_error_print(WIFI_WEBCONFIG,"%s:%d: NULL interworking object or payload\n", __func__, __LINE__);
+        return webconfig_error_decode;
+    }
+    elem = &payload->interworking;
 
     if (decode_interworking_common_object(interworking, elem) != webconfig_error_none) {
         wifi_util_error_print(WIFI_WEBCONFIG,"%s:%d: Validation failed\n", __func__, __LINE__);
         return webconfig_error_decode;
     }
 
-    // ANQP/Passpoint are radio level; a NULL payload decodes only the per-vap element
-    if (payload == NULL) {
-        return webconfig_error_none;
-    }
-
     if(cJSON_HasObjectItem(interworking, "ANQP") == true) {
         decode_param_object(interworking, "ANQP", anqp);
 
-        if (decode_anqp_object(anqp, elem, payload) != webconfig_error_none) {
+        if (decode_anqp_object(anqp, payload) != webconfig_error_none) {
             wifi_util_dbg_print(WIFI_WEBCONFIG,"%s:%d: Validation failed\n", __func__, __LINE__);
             //Not returning error since anqp is optional configuration
         }
@@ -969,7 +971,7 @@ webconfig_error_t decode_interworking_object(const cJSON *interworking, wifi_Int
     if(cJSON_HasObjectItem(interworking, "Passpoint") == true) {
         decode_param_object(interworking, "Passpoint", passpoint);
 
-        if (decode_passpoint_object(passpoint, elem, payload) != webconfig_error_none) {
+        if (decode_passpoint_object(passpoint, payload) != webconfig_error_none) {
             wifi_util_dbg_print(WIFI_WEBCONFIG,"%s:%d: Validation failed\n", __func__, __LINE__);
             // Not returning error since Passpoint is optional configuration
         }
@@ -1946,7 +1948,7 @@ webconfig_error_t decode_hotspot_open_vap_object(const cJSON *vap, wifi_vap_info
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
     int radio_index, band;
-    const cJSON *security, *interworking;
+    const cJSON *security;
     cJSON *cac_obj;
     webconfig_error_t ret = webconfig_error_none;
 
@@ -1977,19 +1979,13 @@ webconfig_error_t decode_hotspot_open_vap_object(const cJSON *vap, wifi_vap_info
         wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Security objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
         return webconfig_error_decode;
     }
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
     return webconfig_error_none;
 }
 
 webconfig_error_t decode_hotspot_secure_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop,
-    wifi_radio_interworking_t *payload)
+    wifi_interworking_t *payload)
 {
     int radio_index, band;
     const cJSON *security, *interworking;
@@ -2024,9 +2020,14 @@ webconfig_error_t decode_hotspot_secure_vap_object(const cJSON *vap, wifi_vap_in
         return webconfig_error_decode;
     }
 
+    // the interworking data is held per radio
+    if (payload == NULL) {
+        return webconfig_error_none;
+    }
+
     decode_param_object(vap, "Interworking", interworking);
 
-    if (decode_interworking_object(interworking, &vap_info->u.bss_info.interworking, payload) != webconfig_error_none) {
+    if (decode_interworking_object(interworking, payload) != webconfig_error_none) {
         wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
         return webconfig_error_decode;
     }
@@ -2037,7 +2038,7 @@ webconfig_error_t decode_hotspot_secure_vap_object(const cJSON *vap, wifi_vap_in
 webconfig_error_t decode_lnf_psk_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
-    const cJSON *security, *interworking;
+    const cJSON *security;
     webconfig_error_t ret = webconfig_error_none;
     int radio_index = -1;
     int band = -1;
@@ -2066,12 +2067,6 @@ webconfig_error_t decode_lnf_psk_vap_object(const cJSON *vap, wifi_vap_info_t *v
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
     return webconfig_error_none;
 }
@@ -2080,7 +2075,7 @@ webconfig_error_t decode_lnf_radius_vap_object(const cJSON *vap, wifi_vap_info_t
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
     int radio_index, band;
-    const cJSON *security, *interworking;
+    const cJSON *security;
     webconfig_error_t ret = webconfig_error_none;
 
     // first decode the common objects
@@ -2106,12 +2101,6 @@ webconfig_error_t decode_lnf_radius_vap_object(const cJSON *vap, wifi_vap_info_t
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
     return webconfig_error_none;
 }
@@ -2119,7 +2108,7 @@ webconfig_error_t decode_lnf_radius_vap_object(const cJSON *vap, wifi_vap_info_t
 webconfig_error_t decode_iot_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
-    const cJSON *security, *interworking;
+    const cJSON *security;
     int radio_index = -1;
     int band = -1;
     webconfig_error_t ret = webconfig_error_none;
@@ -2147,12 +2136,6 @@ webconfig_error_t decode_iot_vap_object(const cJSON *vap, wifi_vap_info_t *vap_i
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
     return webconfig_error_none;
 }
@@ -2160,7 +2143,7 @@ webconfig_error_t decode_iot_vap_object(const cJSON *vap, wifi_vap_info_t *vap_i
 webconfig_error_t decode_mesh_backhaul_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
-    const cJSON *security, *interworking;
+    const cJSON *security;
     int radio_index = -1;
     int band = -1;
     webconfig_error_t ret = webconfig_error_none;
@@ -2188,12 +2171,6 @@ webconfig_error_t decode_mesh_backhaul_vap_object(const cJSON *vap, wifi_vap_inf
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
     return webconfig_error_none;
 }
@@ -2201,7 +2178,7 @@ webconfig_error_t decode_mesh_backhaul_vap_object(const cJSON *vap, wifi_vap_inf
 webconfig_error_t decode_private_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
-    const cJSON *security, *interworking;
+    const cJSON *security;
     int radio_index = -1;
     int band = -1;
     webconfig_error_t ret = webconfig_error_none;
@@ -2229,12 +2206,6 @@ webconfig_error_t decode_private_vap_object(const cJSON *vap, wifi_vap_info_t *v
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
 
 
@@ -2250,7 +2221,7 @@ webconfig_error_t decode_mesh_vap_object(const cJSON *vap, wifi_vap_info_t *vap_
 webconfig_error_t decode_wifiapi_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop)
 {
-    const cJSON *security, *interworking;
+    const cJSON *security;
     webconfig_error_t ret = webconfig_error_none;
     int radio_index = -1;
     int band = -1;
@@ -2278,12 +2249,6 @@ webconfig_error_t decode_wifiapi_vap_object(const cJSON *vap, wifi_vap_info_t *v
         return webconfig_error_decode;
     }
 
-    decode_param_object(vap, "Interworking", interworking);
-
-    if (decode_interworking_common_object(interworking, &vap_info->u.bss_info.interworking) != webconfig_error_none) {
-        wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Interworking objects validation failed for %s\n",__FUNCTION__, __LINE__, vap_info->vap_name);
-        return webconfig_error_decode;
-    }
 
 
     return webconfig_error_none;

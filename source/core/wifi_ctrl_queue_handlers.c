@@ -536,7 +536,7 @@ void process_anqp_gas_init_frame_event(frame_data_t *msg, uint32_t msg_length)
     wifi_util_dbg_print(WIFI_CTRL,"%s:%d wifi mgmt frame message: ap_index:%d length:%d type:%d dir:%d\r\n", __FUNCTION__, __LINE__, msg->frame.ap_index, msg->frame.len, msg->frame.type, msg->frame.dir);
 
     wifi_InterworkingElement_t *l_elem = Get_wifi_object_interworking_element(msg->frame.ap_index);
-    wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(msg->frame.ap_index);
+    wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(msg->frame.ap_index);
     if (l_elem == NULL || l_payload == NULL ||!(l_elem->interworkingEnabled) || !(l_payload->passpoint.enable)) {
         wifi_util_dbg_print(WIFI_CTRL,"%s:%d interworking data or passpoint is not enabled for vap_indx: %d\n", __func__,__LINE__, msg->frame.ap_index);
         return;
@@ -4800,7 +4800,7 @@ void update_subdoc_data(webconfig_subdoc_data_t *data, unsigned int num_ssid,
         if (strncmp(vap_names[i], "hotspot_secure", strlen("hotspot_secure")) == 0) {
             memcpy(&data->u.decoded.radios[radio_index].interworking_payload,
                 &mgr->radio_config[radio_index].interworking_payload,
-                sizeof(wifi_radio_interworking_t));
+                sizeof(wifi_interworking_t));
         }
     }
 }

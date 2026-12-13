@@ -164,9 +164,9 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
     bool greylist_rfc = false;
     bool rfc_passpoint_enable = false;
     int ret = RETURN_OK;
-    wifi_radio_interworking_t *payload = NULL;
-    wifi_radio_interworking_t *hal_payload = NULL;
-    wifi_radio_interworking_t *hal_iw_payload = NULL;
+    wifi_interworking_t *payload = NULL;
+    wifi_interworking_t *hal_payload = NULL;
+    wifi_interworking_t *hal_iw_payload = NULL;
     wifi_ctrl_t *ctrl;
     wifi_mgr_t *mgr = (wifi_mgr_t *)get_wifimgr_obj();
 
@@ -193,7 +193,7 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
         return -1;
     }
 
-    hal_iw_payload = (wifi_radio_interworking_t *)malloc(sizeof(wifi_radio_interworking_t));
+    hal_iw_payload = (wifi_interworking_t *)malloc(sizeof(wifi_interworking_t));
     if (hal_iw_payload == NULL) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d Failed to allocate memory.\n", __func__, __LINE__);
         free(p_tgt_vap_map);
@@ -230,7 +230,7 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
                 wifi_util_error_print(WIFI_CTRL,"%s:: radio_index:%d vap_index:%d Passpoint cannot be enabled when RFC is disabled RFC=%d\n",__FUNCTION__,
                                             radio_index, map->vap_array[i].vap_index,rfc_passpoint_enable);
                 // Disable passpoint only for the HAL; DB and cache keep the configured value.
-                memcpy(hal_iw_payload, payload, sizeof(wifi_radio_interworking_t));
+                memcpy(hal_iw_payload, payload, sizeof(wifi_interworking_t));
                 hal_iw_payload->passpoint.enable = false;
                 hal_payload = hal_iw_payload;
             }
@@ -259,7 +259,7 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
         }
         wifi_util_dbg_print(WIFI_CTRL, "%s:%d: HAL create vap:%s radio:%d interworkingEnabled:%d passpoint.enable:%d\n", __func__, __LINE__,
             map->vap_array[i].vap_name, (int)radio_index,
-            p_tgt_vap_map->vap_array[0].u.bss_info.interworking.interworkingEnabled,
+            hal_payload ? hal_payload->interworking.interworkingEnabled : -1,
             hal_payload ? hal_payload->passpoint.enable : -1);
         if (wifi_hal_createVAP(radio_index, p_tgt_vap_map) != RETURN_OK) {
             wifi_util_error_print(WIFI_CTRL,"%s: wifi vap create failure: radio_index:%d vap_index:%d\n",__FUNCTION__,
@@ -294,8 +294,10 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
             (unsigned char *)&p_tgt_vap_map->vap_array[0], sizeof(wifi_vap_info_t));
         get_wifidb_obj()->desc.update_wifi_vap_info_fn(map->vap_array[i].vap_name, &map->vap_array[i],
             &rdk_vap_info[i]);
-        get_wifidb_obj()->desc.update_wifi_interworking_cfg_fn(map->vap_array[i].vap_name,
-            &map->vap_array[i].u.bss_info.interworking);
+        if ((payload != NULL) && isVapHotspotSecure(map->vap_array[i].vap_index)) {
+            get_wifidb_obj()->desc.update_wifi_interworking_cfg_fn(map->vap_array[i].vap_name,
+                &payload->interworking);
+        }
         get_wifidb_obj()->desc.update_wifi_security_config_fn(map->vap_array[i].vap_name,
             &map->vap_array[i].u.bss_info.security);
         if (payload != NULL) {

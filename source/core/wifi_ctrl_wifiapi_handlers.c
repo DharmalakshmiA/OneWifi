@@ -938,7 +938,12 @@ void process_wifiapi_command(char *command, unsigned int len)
             if (isVapSTAMesh(vap_info->vap_index)) {
                 get_wifidb_obj()->desc.update_wifi_security_config_fn(vap_info->vap_name,&vap_info->u.sta_info.security);
             } else {
-                get_wifidb_obj()->desc.update_wifi_interworking_cfg_fn(vap_info->vap_name, &vap_info->u.bss_info.interworking);
+                if (isVapHotspotSecure(vap_info->vap_index)) {
+                    wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(vap_info->vap_index);
+                    if (iw_payload != NULL) {
+                        get_wifidb_obj()->desc.update_wifi_interworking_cfg_fn(vap_info->vap_name, &iw_payload->interworking);
+                    }
+                }
                 get_wifidb_obj()->desc.update_wifi_security_config_fn(vap_info->vap_name, &vap_info->u.bss_info.security);
             }
         }

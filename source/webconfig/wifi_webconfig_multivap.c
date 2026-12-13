@@ -33,7 +33,7 @@ extern webconfig_error_t encode_private_vap_object(const wifi_vap_info_t *vap_in
 extern webconfig_error_t encode_hotspot_open_vap_object(const wifi_vap_info_t *vap_info,
     const rdk_wifi_vap_info_t *rdk_vap_info, cJSON *vap_obj);
 extern webconfig_error_t encode_hotspot_secure_vap_object(const wifi_vap_info_t *vap_info,
-    const rdk_wifi_vap_info_t *rdk_vap_info, const wifi_radio_interworking_t *payload,
+    const rdk_wifi_vap_info_t *rdk_vap_info, const wifi_interworking_t *payload,
     cJSON *vap_obj);
 extern webconfig_error_t encode_lnf_psk_vap_object(const wifi_vap_info_t *vap_info,
     const rdk_wifi_vap_info_t *rdk_vap_info, cJSON *vap_obj);
@@ -52,7 +52,7 @@ extern webconfig_error_t decode_hotspot_open_vap_object(const cJSON *vap, wifi_v
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop);
 extern webconfig_error_t decode_hotspot_secure_vap_object(const cJSON *vap,
     wifi_vap_info_t *vap_info, rdk_wifi_vap_info_t *rdk_vap_info,
-    wifi_platform_property_t *wifi_prop, wifi_radio_interworking_t *payload);
+    wifi_platform_property_t *wifi_prop, wifi_interworking_t *payload);
 extern webconfig_error_t decode_lnf_psk_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,
     rdk_wifi_vap_info_t *rdk_vap_info, wifi_platform_property_t *wifi_prop);
 extern webconfig_error_t decode_lnf_radius_vap_object(const cJSON *vap, wifi_vap_info_t *vap_info,

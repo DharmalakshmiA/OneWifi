@@ -192,6 +192,7 @@ wifi_channelBandwidth_t sync_bandwidth_and_hw_variant(uint32_t variant, wifi_cha
 UINT get_max_num_vaps_per_radio_dml(uint32_t radio_index);
 rdk_wifi_radio_t* get_dml_cache_radio_map_param(uint8_t radio_index);
 rdk_wifi_radio_t *get_dml_cache_interworking_radio_config(const wifi_vap_info_t *vap_info);
+wifi_InterworkingElement_t *get_dml_cache_interworking_element(const wifi_vap_info_t *vap_info);
 
 #ifdef __cplusplus
 }

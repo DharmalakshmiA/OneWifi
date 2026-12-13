@@ -1210,39 +1210,37 @@ static int update_xfinity_vap_info(cJSON *blob, webconfig_subdoc_data_t *data, p
             return RETURN_ERR;
         }
 
-        interworking_obj = cJSON_GetObjectItem(vb_entry, "Interworking");
-        if (!interworking_obj) {
-            wifi_util_error_print(WIFI_CTRL, "%s:%d: Interworking object not present for %s\n",
-                __FUNCTION__, __LINE__, vap_info->vap_name);
-            if (execRetVal) {
-                strncpy(execRetVal->ErrorMsg, "Missing Interworking object",
-                    sizeof(execRetVal->ErrorMsg) - 1);
+        // the interworking data is held per radio; only hotspot secure VAPs carry it
+        if (is_vap_hotspot_secure(&params->hal_cap.wifi_prop, vap_info->vap_index)) {
+            interworking_obj = cJSON_GetObjectItem(vb_entry, "Interworking");
+            if (!interworking_obj) {
+                wifi_util_error_print(WIFI_CTRL, "%s:%d: Interworking object not present for %s\n",
+                    __FUNCTION__, __LINE__, vap_info->vap_name);
+                if (execRetVal) {
+                    strncpy(execRetVal->ErrorMsg, "Missing Interworking object",
+                        sizeof(execRetVal->ErrorMsg) - 1);
+                }
+                return RETURN_ERR;
             }
-            return RETURN_ERR;
-        }
-        /* decode interworking object; ANQP/Passpoint are applied only for hotspot secure */
-        webconfig_error_t interworking_ret = decode_interworking_object(interworking_obj,
-            &vap_info->u.bss_info.interworking,
-            (strncmp(vap_info->vap_name, "hotspot_secure", strlen("hotspot_secure")) == 0) ?
-                &params->radios[radio_index].interworking_payload : NULL);
-        if (interworking_ret != webconfig_error_none) {
-            const char *interworking_err_msg = get_interworking_error_msg(interworking_ret);
+            webconfig_error_t interworking_ret = decode_interworking_object(interworking_obj,
+                &params->radios[radio_index].interworking_payload);
+            if (interworking_ret != webconfig_error_none) {
+                const char *interworking_err_msg = get_interworking_error_msg(interworking_ret);
 
-            wifi_util_error_print(WIFI_CTRL,
-                "%s:%d: Interworking objects validation failed for %s, err:%d (%s)\n",
-                __FUNCTION__, __LINE__, vap_info->vap_name, interworking_ret,
-                interworking_err_msg);
-            if (execRetVal) {
-                snprintf(execRetVal->ErrorMsg, sizeof(execRetVal->ErrorMsg), "%s for %s",
-                    interworking_err_msg, vap_info->vap_name);
+                wifi_util_error_print(WIFI_CTRL,
+                    "%s:%d: Interworking objects validation failed for %s, err:%d (%s)\n",
+                    __FUNCTION__, __LINE__, vap_info->vap_name, interworking_ret,
+                    interworking_err_msg);
+                if (execRetVal) {
+                    snprintf(execRetVal->ErrorMsg, sizeof(execRetVal->ErrorMsg), "%s for %s",
+                        interworking_err_msg, vap_info->vap_name);
+                }
+                return RETURN_ERR;
             }
-            return RETURN_ERR;
-        }
 
-        if (strncmp(vap_info->vap_name, "hotspot_secure", strlen("hotspot_secure")) == 0) {
             wifi_util_dbg_print(WIFI_CTRL, "%s:%d: vap:%s radio:%d interworkingEnabled:%d passpoint.enable:%d\n", __func__, __LINE__,
                 vap_info->vap_name, (int)radio_index,
-                vap_info->u.bss_info.interworking.interworkingEnabled,
+                params->radios[radio_index].interworking_payload.interworking.interworkingEnabled,
                 params->radios[radio_index].interworking_payload.passpoint.enable);
         }
         cac_obj = cJSON_GetObjectItem(vb_entry, "VapConnectionControl");

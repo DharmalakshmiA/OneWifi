@@ -129,8 +129,7 @@ int validate_ipv6_address(char *ip) {
 
 }
 
-int validate_anqp(const cJSON *anqp, const wifi_InterworkingElement_t *vap_interworking,
-    wifi_radio_interworking_t *radio_payload, pErr execRetVal)
+int validate_anqp(const cJSON *anqp, wifi_interworking_t *radio_payload, pErr execRetVal)
 {
     cJSON *mainEntry = NULL;
     cJSON *anqpElement = NULL;
@@ -147,7 +146,7 @@ int validate_anqp(const cJSON *anqp, const wifi_InterworkingElement_t *vap_inter
     cJSON *statsMainEntry = cJSON_AddObjectToObject(passPointStats,"PassPointStats");
     cJSON *statsList = cJSON_AddArrayToObject(statsMainEntry, "ANQPResponse");
     
-    if(!anqp || !vap_interworking || !radio_payload || !execRetVal){
+    if(!anqp || !radio_payload || !execRetVal){
         wifi_util_dbg_print(WIFI_PASSPOINT,"ANQP entry is NULL\n");
         if(execRetVal) {
             strncpy(execRetVal->ErrorMsg, "Empty ANQP Entry",sizeof(execRetVal->ErrorMsg)-1);
@@ -178,9 +177,9 @@ int validate_anqp(const cJSON *anqp, const wifi_InterworkingElement_t *vap_inter
 
         //Fill in Venue Group and Type from Interworking Config
         wifi_venueNameElement_t *venueElem = (wifi_venueNameElement_t *)next_pos;
-        venueElem->venueGroup = vap_interworking->venueGroup;
+        venueElem->venueGroup = radio_payload->interworking.venueGroup;
         next_pos += sizeof(venueElem->venueGroup);
-        venueElem->venueType = vap_interworking->venueType;
+        venueElem->venueType = radio_payload->interworking.venueType;
         next_pos += sizeof(venueElem->venueType);
     }
 
@@ -553,8 +552,7 @@ int validate_anqp(const cJSON *anqp, const wifi_InterworkingElement_t *vap_inter
     return RETURN_OK;
 }
 
-int validate_passpoint(const cJSON *passpoint, const wifi_InterworkingElement_t *vap_interworking,
-    wifi_radio_interworking_t *radio_payload, pErr execRetVal)
+int validate_passpoint(const cJSON *passpoint, wifi_interworking_t *radio_payload, pErr execRetVal)
 {
     cJSON *mainEntry = NULL;
     cJSON *anqpElement = NULL;
@@ -563,7 +561,7 @@ int validate_passpoint(const cJSON *passpoint, const wifi_InterworkingElement_t 
     cJSON *anqpParam = NULL;
     UCHAR *next_pos = NULL;
 
-    if(!passpoint || !vap_interworking || !radio_payload || !execRetVal){
+    if(!passpoint || !radio_payload || !execRetVal){
         wifi_util_dbg_print(WIFI_PASSPOINT,"Passpoint entry is NULL\n");
         return RETURN_ERR;
     }
@@ -577,7 +575,7 @@ int validate_passpoint(const cJSON *passpoint, const wifi_InterworkingElement_t 
             wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Passpoint cannot be enable when RFC is disabled\n", __func__, __LINE__);
             strncpy(execRetVal->ErrorMsg, "PasspointEnable: Cannot Enable Passpoint. RFC Disabled",sizeof(execRetVal->ErrorMsg)-1);
             return RETURN_ERR;
-        } else if(vap_interworking->interworkingEnabled == FALSE) {
+        } else if(radio_payload->interworking.interworkingEnabled == FALSE) {
             wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Passpoint cannot be enable when Interworking is disabled\n", __func__, __LINE__);
             strncpy(execRetVal->ErrorMsg, "Cannot Enable Passpoint. Interworking Disabled",sizeof(execRetVal->ErrorMsg)-1);
             return RETURN_ERR;
@@ -589,7 +587,7 @@ int validate_passpoint(const cJSON *passpoint, const wifi_InterworkingElement_t 
     validate_param_bool(mainEntry, "P2pCrossConnectionDisable", anqpParam);
     radio_payload->passpoint.p2pDisable = (anqpParam->type & cJSON_True) ? true:false;
 
-    if((vap_interworking->accessNetworkType == 2) || (vap_interworking->accessNetworkType == 3)) {
+    if((radio_payload->interworking.accessNetworkType == 2) || (radio_payload->interworking.accessNetworkType == 3)) {
         radio_payload->passpoint.l2tif = true;
     }
 
@@ -809,47 +807,50 @@ int validate_interworking(const cJSON *interworking, wifi_vap_info_t *vap_info, 
 {
     const cJSON *param, *venue;
     const cJSON *passpoint, *anqp;
-    wifi_radio_interworking_t radio_payload;
+    wifi_interworking_t radio_payload;
 
     if(!interworking || !vap_info || !execRetVal){
         wifi_util_dbg_print(WIFI_PASSPOINT,"Interworking entry is NULL\n");
         return RETURN_ERR;
     }
-    validate_param_bool(interworking, "InterworkingEnable", param);
-    vap_info->u.bss_info.interworking.interworkingEnabled = (param->type & cJSON_True) ? true:false;
+    // the validated values are only checked here; the interworking data is stored per radio by the decoder
+    memset(&radio_payload, 0, sizeof(radio_payload));
 
-    if((!g_interworking_RFC) && (vap_info->u.bss_info.interworking.interworkingEnabled)) {
+    validate_param_bool(interworking, "InterworkingEnable", param);
+    radio_payload.interworking.interworkingEnabled = (param->type & cJSON_True) ? true:false;
+
+    if((!g_interworking_RFC) && (radio_payload.interworking.interworkingEnabled)) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Interworking cannot be enable when RFC is disabled\n", __func__, __LINE__);	
         strncpy(execRetVal->ErrorMsg, "InterworkingEnable: Cannot Enable Interworking. RFC Disabled",sizeof(execRetVal->ErrorMsg)-1);
         return RETURN_ERR;
     }
 	
     validate_param_integer(interworking, "AccessNetworkType", param);
-    vap_info->u.bss_info.interworking.accessNetworkType = param->valuedouble;
-    if (vap_info->u.bss_info.interworking.accessNetworkType > 5) {
+    radio_payload.interworking.accessNetworkType = param->valuedouble;
+    if (radio_payload.interworking.accessNetworkType > 5) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed for AccessNetworkType\n", __func__, __LINE__);	
         strncpy(execRetVal->ErrorMsg, "Invalid Access Network type",sizeof(execRetVal->ErrorMsg)-1);
         return RETURN_ERR;
     }
 	
     validate_param_bool(interworking, "Internet", param);
-    vap_info->u.bss_info.interworking.internetAvailable = (param->type & cJSON_True) ? true:false;
+    radio_payload.interworking.internetAvailable = (param->type & cJSON_True) ? true:false;
 
     validate_param_bool(interworking, "ASRA", param);
-    vap_info->u.bss_info.interworking.asra = (param->type & cJSON_True) ? true:false;
+    radio_payload.interworking.asra = (param->type & cJSON_True) ? true:false;
 
     validate_param_bool(interworking, "ESR", param);
-    vap_info->u.bss_info.interworking.esr = (param->type & cJSON_True) ? true:false;
+    radio_payload.interworking.esr = (param->type & cJSON_True) ? true:false;
 
     validate_param_bool(interworking, "UESA", param);
-    vap_info->u.bss_info.interworking.uesa = (param->type & cJSON_True) ? true:false;
+    radio_payload.interworking.uesa = (param->type & cJSON_True) ? true:false;
 
     validate_param_bool(interworking, "HESSOptionPresent", param);
-    vap_info->u.bss_info.interworking.hessOptionPresent = (param->type & cJSON_True) ? true:false;
+    radio_payload.interworking.hessOptionPresent = (param->type & cJSON_True) ? true:false;
 
     validate_param_string(interworking, "HESSID", param);
-    copy_string(vap_info->u.bss_info.interworking.hessid,param->valuestring);
-    if (WiFi_IsValidMacAddr(vap_info->u.bss_info.interworking.hessid) != TRUE) {
+    copy_string(radio_payload.interworking.hessid,param->valuestring);
+    if (WiFi_IsValidMacAddr(radio_payload.interworking.hessid) != TRUE) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed for HESSID\n", __func__, __LINE__);
         strncpy(execRetVal->ErrorMsg, "Invalid HESSID",sizeof(execRetVal->ErrorMsg)-1);
         return RETURN_ERR;
@@ -866,21 +867,19 @@ int validate_interworking(const cJSON *interworking, wifi_vap_info_t *vap_info, 
         return RETURN_ERR;
     }
 
-    vap_info->u.bss_info.interworking.venueGroup = VenueGroup;
-    vap_info->u.bss_info.interworking.venueType = VenueType;
-
-    memset(&radio_payload, 0, sizeof(radio_payload));
+    radio_payload.interworking.venueGroup = VenueGroup;
+    radio_payload.interworking.venueType = VenueType;
 
     validate_param_object(interworking, "ANQP",anqp);
 
-    if (validate_anqp(anqp, &vap_info->u.bss_info.interworking, &radio_payload, execRetVal) != 0) {
+    if (validate_anqp(anqp, &radio_payload, execRetVal) != 0) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed\n", __func__, __LINE__);
         return RETURN_ERR;
     }
 
     validate_param_object(interworking, "Passpoint",passpoint);
 
-    if (validate_passpoint(passpoint, &vap_info->u.bss_info.interworking, &radio_payload, execRetVal) != 0) {
+    if (validate_passpoint(passpoint, &radio_payload, execRetVal) != 0) {
         wifi_util_dbg_print(WIFI_PASSPOINT,"%s:%d: Validation failed\n", __func__, __LINE__);
         return RETURN_ERR;
     }
@@ -1307,11 +1306,13 @@ int validate_xfinity_open_vap(const cJSON *vap, wifi_vap_info_t *vap_info, pErr 
         validate_param_integer(security, "RekeyInterval", param);
         vap_info->u.bss_info.security.rekey_interval = param->valuedouble;
 
-        validate_param_object(vap, "Interworking",interworking);
+        // the interworking object is optional: only hotspot secure VAPs use it
+        interworking = cJSON_GetObjectItem(vap, "Interworking");
 
         bool passpoint_enabled = false;
 
-        if (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK) {
+        if ((interworking != NULL) &&
+            (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK)) {
             return RETURN_ERR;
         }
 
@@ -1385,11 +1386,13 @@ int validate_private_vap(const cJSON *vap, wifi_vap_info_t *vap_info, pErr execR
         validate_param_integer(security, "RekeyInterval", param);
         vap_info->u.bss_info.security.rekey_interval = param->valuedouble;
 
-        validate_param_object(vap, "Interworking",interworking);
+        // the interworking object is optional: only hotspot secure VAPs use it
+        interworking = cJSON_GetObjectItem(vap, "Interworking");
 
         bool passpoint_enabled = false;
 
-        if (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK) {
+        if ((interworking != NULL) &&
+            (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK)) {
             return RETURN_ERR;
         }
 
@@ -1463,11 +1466,13 @@ int validate_xhome_vap(const cJSON *vap, wifi_vap_info_t *vap_info, pErr execRet
         validate_param_integer(security, "RekeyInterval", param);
         vap_info->u.bss_info.security.rekey_interval = param->valuedouble;
 
-        validate_param_object(vap, "Interworking",interworking);
+        // the interworking object is optional: only hotspot secure VAPs use it
+        interworking = cJSON_GetObjectItem(vap, "Interworking");
 
         bool passpoint_enabled = false;
 
-        if (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK) {
+        if ((interworking != NULL) &&
+            (validate_interworking(interworking, vap_info, &passpoint_enabled, execRetVal) != RETURN_OK)) {
             return RETURN_ERR;
         }
 

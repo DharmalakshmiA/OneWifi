@@ -386,7 +386,7 @@ int vap_svc_start_stop(vap_svc_t *svc, unsigned int radio_index, bool enable)
 
             tgt_vap_map->num_vaps++;
             if (isVapHotspotSecure(vap_map->vap_array[j].vap_index)) {
-                wifi_radio_interworking_t *payload =
+                wifi_interworking_t *payload =
                     Get_wifi_radio_interworking_payload(vap_map->vap_array[j].vap_index);
                 if ((payload != NULL) &&
                     (wifi_hal_setRadioInterworkingPayload(i, payload) != RETURN_OK)) {

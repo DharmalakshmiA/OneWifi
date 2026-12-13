@@ -1061,7 +1061,7 @@ typedef struct {
     rdk_wifi_vap_map_t          vaps;
     wifi_radio_feature_param_t  feature;
     radarInfo_t                  radarInfo;
-    wifi_radio_interworking_t   interworking_payload; /* Per-radio ANQP/Passpoint/RoamingConsortium (shared by all VAPs on this radio). */
+    wifi_interworking_t   interworking_payload; /* Per-radio interworking element, Roaming Consortium, ANQP and Passpoint. Only hotspot secure VAPs use their own radio, every other VAP uses radio 0 (disabled default). */
 //  schema_wifi_radio_state_t   radio_state;
 } rdk_wifi_radio_t;
 

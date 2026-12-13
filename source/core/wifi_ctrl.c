@@ -2756,29 +2756,18 @@ wifi_GASConfiguration_t * Get_wifi_gas_conf_object(void)
     return get_wifidb_gas_config();
 }
 
-wifi_InterworkingElement_t * Get_wifi_object_interworking_element(uint8_t vapIndex)
+/* Per-radio interworking element, Roaming Consortium, ANQP and Passpoint data. Hotspot secure VAPs
+ * use their own radio (2G: radio 0, 5G: radio 1, 6G: radio 2); every other VAP uses radio 0, whose
+ * default must not be written through this accessor for them. */
+wifi_interworking_t * Get_wifi_radio_interworking_payload(uint8_t vapIndex)
 {
     uint8_t radio_index = 0, vap_index = 0;
     if (get_vap_and_radio_index_from_vap_instance(&((wifi_mgr_t *)get_wifimgr_obj())->hal_cap.wifi_prop, vapIndex, &radio_index, &vap_index)) {
         wifi_util_error_print(WIFI_CTRL, "%s: Invalid VAP index %u\n", __func__, vapIndex);
         return NULL;
     }
-
-    wifi_vap_info_map_t *l_vap_maps = get_wifidb_vap_map(radio_index);
-    if (l_vap_maps == NULL || vap_index >= getNumberVAPsPerRadio(radio_index)) {
-        wifi_util_error_print(WIFI_CTRL, "%s: wrong radio_index %d vapIndex:%d \n", __FUNCTION__, radio_index, vapIndex);
-        return NULL;
-    }
-    return &l_vap_maps->vap_array[vap_index].u.bss_info.interworking;
-}
-
-/* Per-radio ANQP/Passpoint/RoamingConsortium payload shared by all VAPs on the radio. */
-wifi_radio_interworking_t * Get_wifi_radio_interworking_payload(uint8_t vapIndex)
-{
-    uint8_t radio_index = 0, vap_index = 0;
-    if (get_vap_and_radio_index_from_vap_instance(&((wifi_mgr_t *)get_wifimgr_obj())->hal_cap.wifi_prop, vapIndex, &radio_index, &vap_index)) {
-        wifi_util_error_print(WIFI_CTRL, "%s: Invalid VAP index %u\n", __func__, vapIndex);
-        return NULL;
+    if (!isVapHotspotSecure(vapIndex)) {
+        radio_index = 0;
     }
     rdk_wifi_radio_t *l_radio = find_radio_config_by_index(radio_index);
     if (l_radio == NULL) {
@@ -2786,6 +2775,13 @@ wifi_radio_interworking_t * Get_wifi_radio_interworking_payload(uint8_t vapIndex
         return NULL;
     }
     return &l_radio->interworking_payload;
+}
+
+wifi_InterworkingElement_t * Get_wifi_object_interworking_element(uint8_t vapIndex)
+{
+    wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vapIndex);
+
+    return (l_payload != NULL) ? &l_payload->interworking : NULL;
 }
 
 wifi_preassoc_control_t * Get_wifi_object_preassoc_ctrl_parameter(uint8_t vapIndex)

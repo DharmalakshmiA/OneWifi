@@ -1601,7 +1601,7 @@ bool accesspoint_get_param_bool_value(void *obj_ins_context, char *param_name, b
 #endif
     } else if (STR_CMP(param_name, "X_RDKCENTRAL-COM_InterworkingServiceEnable")) {
 #if defined(FEATURE_SUPPORT_INTERWORKING)
-        *output_value = pcfg->u.bss_info.interworking.interworkingEnabled;
+        *output_value = get_dml_cache_interworking_element(pcfg)->interworkingEnabled;
 #else
         *output_value = false;
 #endif
@@ -1970,11 +1970,11 @@ bool accesspoint_set_param_bool_value(void *obj_ins_context, char *param_name, b
             return false;
         }
     } else if (STR_CMP(param_name, "X_RDKCENTRAL-COM_InterworkingServiceEnable")) {
-        if (p_dm_vap_info->u.bss_info.interworking.interworkingEnabled ==
+        if (get_dml_cache_interworking_element(p_dm_vap_info)->interworkingEnabled ==
             output_value) {
             return true;
         }
-        p_dm_vap_info->u.bss_info.interworking.interworkingEnabled = output_value;
+        get_dml_cache_interworking_element(p_dm_vap_info)->interworkingEnabled = output_value;
         set_dml_cache_vap_config_changed(instance_number - 1);
     } else if (STR_CMP(param_name, "X_RDKCENTRAL-COM_InterworkingApplySettings")) {
         if (output_value == true) {
@@ -3994,7 +3994,7 @@ bool interworking_get_param_bool_value(void *obj_ins_context, char *param_name, 
         return true;
     }
 
-    wifi_InterworkingElement_t *p_interworking_info = &vap_pcfg->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_interworking_info = get_dml_cache_interworking_element(vap_pcfg);
 
     if (STR_CMP(param_name, "Internet")) {
         if (isVapHotspot(vap_pcfg->vap_index)) {
@@ -4041,7 +4041,7 @@ bool interworking_get_param_uint_value(void *obj_ins_context, char *param_name,
         return true;
     }
 
-    wifi_InterworkingElement_t *p_interworking_info = &vap_pcfg->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_interworking_info = get_dml_cache_interworking_element(vap_pcfg);
 
     if (STR_CMP(param_name, "AccessNetworkType")) {
         *output_value = p_interworking_info->accessNetworkType;
@@ -4072,7 +4072,7 @@ bool interworking_get_param_string_value(void *obj_ins_context, char *param_name
         return true;
     }
 
-    wifi_InterworkingElement_t *p_interworking_info = &vap_pcfg->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_interworking_info = get_dml_cache_interworking_element(vap_pcfg);
 
     if (STR_CMP(param_name, "HESSID")) {
         set_output_string(output_value, p_interworking_info->hessid);
@@ -4107,7 +4107,7 @@ bool interworking_set_param_bool_value(void *obj_ins_context, char *param_name, 
         return true;
     }
 
-    wifi_InterworkingElement_t *p_dm_interworking_info = &p_dm_vap_info->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_dm_interworking_info = get_dml_cache_interworking_element(p_dm_vap_info);
 
     if (STR_CMP(param_name, "Internet")) {
         if (p_dm_interworking_info->internetAvailable != output_value) {
@@ -4190,7 +4190,7 @@ bool interworking_set_param_uint_value(void *obj_ins_context, char *param_name,
         return true;
     }
 
-    wifi_InterworkingElement_t *p_dm_interworking_info = &p_dm_vap_info->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_dm_interworking_info = get_dml_cache_interworking_element(p_dm_vap_info);
 
     if (STR_CMP(param_name, "AccessNetworkType")) {
         if ((output_value < 6) || ((output_value < 16) && (output_value > 13))) {
@@ -4332,7 +4332,7 @@ bool interworking_set_param_string_value(void *obj_ins_context, char *param_name
         return true;
     }
 
-    wifi_InterworkingElement_t *p_dm_interworking_info = &p_dm_vap_info->u.bss_info.interworking;
+    wifi_InterworkingElement_t *p_dm_interworking_info = get_dml_cache_interworking_element(p_dm_vap_info);
 
     if (STR_CMP(param_name, "HESSID")) {
         if (is_valid_mac_address((char *)output_value->buff) == false) {
@@ -5150,7 +5150,7 @@ bool passpoint_set_param_bool_value(void *obj_ins_context, char *param_name, boo
     DM_CHECK_NULL_WITH_RC(p_radio, false);
 
     if (STR_CMP(param_name, "Enable")) {
-        if (p_dm_vap_info->u.bss_info.interworking.interworkingEnabled == false) {
+        if (get_dml_cache_interworking_element(p_dm_vap_info)->interworkingEnabled == false) {
             wifi_util_info_print(WIFI_DMCLI, "Cannot Enable Passpoint. Interworking Disabled\n");
             return false;
         } else if (p_radio->interworking_payload.passpoint.enable != output_value) {

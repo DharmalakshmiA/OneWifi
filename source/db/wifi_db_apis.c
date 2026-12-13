@@ -999,6 +999,9 @@ void callback_Wifi_Interworking_Config(ovsdb_update_monitor_t *mon,
             return;
         }
 
+        if (!isVapHotspotSecure(vap_index)) {
+            return;
+        }
         l_interworking_cfg = Get_wifi_object_interworking_element(vap_index);
         if(l_interworking_cfg == NULL)
         {
@@ -1023,6 +1026,9 @@ void callback_Wifi_Interworking_Config(ovsdb_update_monitor_t *mon,
             return;
         }
 
+        if (!isVapHotspotSecure(i)) {
+            return;
+        }
         l_interworking_cfg = Get_wifi_object_interworking_element(i);
         if(l_interworking_cfg == NULL)
         {
@@ -1252,7 +1258,7 @@ void callback_Wifi_VAP_Config(ovsdb_update_monitor_t *mon,
             l_bss_param_cfg->mld_info.common_info.mld_id = new_rec->mld_id;
             l_bss_param_cfg->mld_info.common_info.mld_link_id = new_rec->mld_link_id;
             if (isVapHotspotSecure(vap_index)) {
-                wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vap_index);
+                wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vap_index);
                 if (l_payload != NULL) {
                     if (strlen(new_rec->anqp_parameters) != 0) {
                         strncpy((char *)l_payload->anqp.anqpParameters,new_rec->anqp_parameters,(sizeof(l_payload->anqp.anqpParameters)-1));
@@ -1609,9 +1615,8 @@ void callback_Wifi_Passpoint_Config(ovsdb_update_monitor_t *mon,
         if (!isVapHotspotSecure(i)) {
             return;
         }
-        wifi_InterworkingElement_t *l_elem = Get_wifi_object_interworking_element(i);
-        wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(i);
-        if(l_elem == NULL || l_payload == NULL) {
+        wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(i);
+        if(l_payload == NULL) {
             wifi_util_dbg_print(WIFI_DB,"%s:%d: %s invalid Get_wifi_object_interworking_parameter \n",__func__, __LINE__,new_rec->vap_name);
             return;
         }
@@ -1635,7 +1640,7 @@ void callback_Wifi_Passpoint_Config(ovsdb_update_monitor_t *mon,
         cJSON_AddItemToObject(cpass_o, "ConnectionCapabilityListANQPElement", cc_o);
         pthread_mutex_lock(&g_wifidb->data_cache_lock);
         l_payload->passpoint.capabilityInfoLength = 0;
-        webconfig_error_t ret = decode_passpoint_object(cpass_o, l_elem, l_payload);
+        webconfig_error_t ret = decode_passpoint_object(cpass_o, l_payload);
         pthread_mutex_unlock(&g_wifidb->data_cache_lock);
         if(ret == webconfig_error_none) {
             wifi_util_dbg_print(WIFI_DB, "%s:%d  updated cache\n", __func__, __LINE__);
@@ -1679,9 +1684,8 @@ void callback_Wifi_Anqp_Config(ovsdb_update_monitor_t *mon,
         if (!isVapHotspotSecure(i)) {
             return;
         }
-        wifi_InterworkingElement_t *l_elem = Get_wifi_object_interworking_element(i);
-        wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(i);
-        if(l_elem == NULL || l_payload == NULL) {
+        wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(i);
+        if(l_payload == NULL) {
             wifi_util_dbg_print(WIFI_DB,"%s:%d: %s invalid Get_wifi_object_interworking_parameter \n",__func__, __LINE__,new_rec->vap_name);
             return;
         }
@@ -1715,7 +1719,7 @@ void callback_Wifi_Anqp_Config(ovsdb_update_monitor_t *mon,
         pthread_mutex_lock(&g_wifidb->data_cache_lock);
         l_payload->anqp.capabilityInfoLength = 0;
         webconfig_error_t ret = webconfig_error_none;
-        ret = decode_anqp_object(canqp_o, l_elem, l_payload);
+        ret = decode_anqp_object(canqp_o, l_payload);
 
         pthread_mutex_unlock(&g_wifidb->data_cache_lock);
         if(ret == webconfig_error_none) {
@@ -2582,12 +2586,19 @@ int wifidb_get_wifi_vap_config(int radio_index, wifi_vap_info_map_t *config,
             wifi_util_dbg_print(WIFI_DB,"%s:%d: table_Wifi_VAP_Config verify count=%d\n",__func__, __LINE__,vap_count);
             wifi_util_dbg_print(WIFI_DB,"%s:%d:VAP Config Row=%d radio_name=%s radioindex=%d vap_name=%s vap_index=%d ssid=%s enabled=%d ssid_advertisement_enable=%d isolation_enabled=%d mgmt_power_control=%d bss_max_sta =%d bss_transition_activated=%d nbr_report_activated=%d  rapid_connect_enabled=%d rapid_connect_threshold=%d vap_stats_enable=%d mac_filter_enabled =%d mac_filter_mode=%d  wmm_enabled=%d uapsd_enabled =%d beacon_rate=%d bridge_name=%s wmm_noack = %d wep_key_length = %d bss_hotspot = %d wps_push_button = %d wps_config_methods=%d wps_enabled = %d beacon_rate_ctl =%s network_initiated_greylist=%d repurposed_vap_name=%s exists=%d connected_building_enabled=%d mdu_enabled=%d speed_tier=%d\n",__func__, __LINE__,i,name,config->vap_array[vap_index].radio_index,config->vap_array[vap_index].vap_name,config->vap_array[vap_index].vap_index,config->vap_array[vap_index].u.bss_info.ssid,config->vap_array[vap_index].u.bss_info.enabled,config->vap_array[vap_index].u.bss_info.showSsid ,config->vap_array[vap_index].u.bss_info.isolation,config->vap_array[vap_index].u.bss_info.mgmtPowerControl,config->vap_array[vap_index].u.bss_info.bssMaxSta,config->vap_array[vap_index].u.bss_info.bssTransitionActivated,config->vap_array[vap_index].u.bss_info.nbrReportActivated,config->vap_array[vap_index].u.bss_info.rapidReconnectEnable,config->vap_array[vap_index].u.bss_info.rapidReconnThreshold,config->vap_array[vap_index].u.bss_info.vapStatsEnable,config->vap_array[vap_index].u.bss_info.mac_filter_enable,config->vap_array[vap_index].u.bss_info.mac_filter_mode,config->vap_array[vap_index].u.bss_info.wmm_enabled,config->vap_array[vap_index].u.bss_info.UAPSDEnabled,config->vap_array[vap_index].u.bss_info.beaconRate,config->vap_array[vap_index].bridge_name,config->vap_array[vap_index].u.bss_info.wmmNoAck,config->vap_array[vap_index].u.bss_info.wepKeyLength,config->vap_array[vap_index].u.bss_info.bssHotspot,config->vap_array[vap_index].u.bss_info.wpsPushButton, config->vap_array[vap_index].u.bss_info.wps.methods, config->vap_array[vap_index].u.bss_info.wps.enable, config->vap_array[vap_index].u.bss_info.beaconRateCtl, config->vap_array[vap_index].u.bss_info.network_initiated_greylist, config->vap_array[vap_index].repurposed_vap_name, rdk_config[vap_index].exists,config->vap_array[vap_index].u.bss_info.connected_building_enabled, config->vap_array[vap_index].u.bss_info.mdu_enabled, config->vap_array[vap_index].u.bss_info.am_config.npc.speed_tier);
 
-            (void)memcpy(&interworking, &config->vap_array[vap_index].u.bss_info.interworking, sizeof(interworking));
-            if(!wifidb_get_interworking_config(vap_name,&interworking))
-            {   //if no error
-                (void)memcpy(&config->vap_array[vap_index].u.bss_info.interworking, &interworking, sizeof(interworking));
+            // the interworking element is held per radio and only hotspot secure VAPs own one
+            memset(&interworking, 0, sizeof(interworking));
+            if (isVapHotspotSecure(l_vap_index)) {
+                wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(l_vap_index);
+                if (iw_payload != NULL) {
+                    (void)memcpy(&interworking, &iw_payload->interworking, sizeof(interworking));
+                    if(!wifidb_get_interworking_config(vap_name,&interworking))
+                    {   //if no error
+                        (void)memcpy(&iw_payload->interworking, &interworking, sizeof(interworking));
+                    }
+                }
             }
-            wifi_util_dbg_print(WIFI_DB,"%s:%d: Get Wifi_Interworking_Config table vap_name=%s Enable=%d accessNetworkType=%d internetAvailable=%d asra=%d esr=%d uesa=%d hess_present=%d hessid=%s venueGroup=%d venueType=%d \n",__func__, __LINE__,vap_name,config->vap_array[vap_index].u.bss_info.interworking.interworkingEnabled,config->vap_array[vap_index].u.bss_info.interworking.accessNetworkType,config->vap_array[vap_index].u.bss_info.interworking.internetAvailable,config->vap_array[vap_index].u.bss_info.interworking.asra,config->vap_array[vap_index].u.bss_info.interworking.esr,config->vap_array[vap_index].u.bss_info.interworking.uesa,config->vap_array[vap_index].u.bss_info.interworking.hessOptionPresent,config->vap_array[vap_index].u.bss_info.interworking.hessid,config->vap_array[vap_index].u.bss_info.interworking.venueGroup,config->vap_array[vap_index].u.bss_info.interworking.venueType);
+            wifi_util_dbg_print(WIFI_DB,"%s:%d: Get Wifi_Interworking_Config table vap_name=%s Enable=%d accessNetworkType=%d internetAvailable=%d asra=%d esr=%d uesa=%d hess_present=%d hessid=%s venueGroup=%d venueType=%d \n",__func__, __LINE__,vap_name,interworking.interworkingEnabled,interworking.accessNetworkType,interworking.internetAvailable,interworking.asra,interworking.esr,interworking.uesa,interworking.hessOptionPresent,interworking.hessid,interworking.venueGroup,interworking.venueType);
 
 
             if (isVapSTAMesh(l_vap_index)) {
@@ -2660,7 +2671,12 @@ int wifidb_update_wifi_vap_config(int radio_index, wifi_vap_info_map_t *config,
             wifidb_update_wifi_security_config(config->vap_array[i].vap_name,&config->vap_array[i].u.sta_info.security);
         } else {
             wifidb_update_wifi_security_config(config->vap_array[i].vap_name,&config->vap_array[i].u.bss_info.security);
-            wifidb_update_wifi_interworking_config(config->vap_array[i].vap_name,&config->vap_array[i].u.bss_info.interworking);
+            if (isVapHotspotSecure(vap_index)) {
+                wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(vap_index);
+                if (iw_payload != NULL) {
+                    wifidb_update_wifi_interworking_config(config->vap_array[i].vap_name, &iw_payload->interworking);
+                }
+            }
         }
     }
     return 0;
@@ -3099,7 +3115,7 @@ int wifidb_update_wifi_vap_info(char *vap_name, wifi_vap_info_t *config,
         cfg.wmm_enabled = config->u.bss_info.wmm_enabled;
         // Columns are kept for upgrade/downgrade compatibility; non secure hotspot vaps always get the defaults
         if (isVapHotspotSecure(config->vap_index)) {
-            wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(config->vap_index);
+            wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(config->vap_index);
             if (l_payload != NULL) {
                 strncpy((char *)cfg.anqp_parameters, (char *)l_payload->anqp.anqpParameters, (sizeof(cfg.anqp_parameters)-1));
                 strncpy((char *)cfg.hs2_parameters, (char *)l_payload->passpoint.hs2Parameters, (sizeof(cfg.hs2_parameters)-1));
@@ -4933,7 +4949,7 @@ int wifidb_init_interworking_config_default(int vapIndex,void /*wifi_Interworkin
     interworking.uesa = 0;
     interworking.hessOptionPresent = 1;
     snprintf(interworking.hessid, sizeof(interworking.hessid), "%s", "11:22:33:44:55:66");
-    if (isVapHotspot(vapIndex))    //Xfinity hotspot vaps
+    if (isVapHotspotSecure5g(vapIndex) || isVapHotspotSecure6g(vapIndex))
     {
         interworking.accessNetworkType = 2;
         interworking.venueOptionPresent = 1;
@@ -7039,7 +7055,7 @@ int wifidb_get_wifi_vap_info(char *vap_name, wifi_vap_info_t *config,
             config->u.bss_info.mac_filter_mode = pcfg->mac_filter_mode;
             config->u.bss_info.wmm_enabled = pcfg->wmm_enabled;
             if (isVapHotspotSecure(vap_index)) {
-                wifi_radio_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vap_index);
+                wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vap_index);
                 if (l_payload != NULL) {
                     if (strlen(pcfg->anqp_parameters) != 0) {
                         strncpy((char *)l_payload->anqp.anqpParameters, (char *)pcfg->anqp_parameters,(sizeof(l_payload->anqp.anqpParameters)-1));
@@ -7108,8 +7124,14 @@ int wifidb_reload_wifi_vap_config(char *vap_name)
             vap_name);
         return RETURN_ERR;
     }
-    if (wifidb_get_interworking_config(vap_name, &interworking) == RETURN_OK) {
-        memcpy(&vap_info.u.bss_info.interworking.interworking, &interworking, sizeof(interworking));
+    if ((wifidb_get_interworking_config(vap_name, &interworking) == RETURN_OK) &&
+        isVapHotspotSecure(vap_index)) {
+        wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(vap_index);
+        if (iw_payload != NULL) {
+            pthread_mutex_lock(&g_wifidb->data_cache_lock);
+            memcpy(&iw_payload->interworking, &interworking, sizeof(interworking));
+            pthread_mutex_unlock(&g_wifidb->data_cache_lock);
+        }
     }
     wifidb_get_wifi_security_config(vap_name, &vap_info.u.bss_info.security);
     if (isVapHotspot(vap_index)) {
@@ -7432,7 +7454,7 @@ static cJSON *wifidb_parse_payload_json(const char *str, size_t size, const char
     return top;
 }
 
-int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_radio_interworking_t *config)
+int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_interworking_t *config)
 {
     struct schema_Wifi_Passpoint_Config cfg_passpoint;
 //     char *filter_passpoint[] = {"-",NULL};
@@ -7509,7 +7531,7 @@ int wifidb_update_wifi_passpoint_config(char *vap_name, const wifi_radio_interwo
   Description : Update anqp config to wifidb
  *************************************************************************************
 **************************************************************************************/
-int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_radio_interworking_t *config)
+int wifidb_update_wifi_anqp_config(char *vap_name, const wifi_interworking_t *config)
 {
     struct schema_Wifi_Anqp_Config cfg_anqp;
 //    char *filter_anqp[] = {"-",NULL};
@@ -8447,10 +8469,10 @@ int wifidb_init_vap_config_default(int vap_index, wifi_vap_info_t *config,
 
         // ANQP/Passpoint defaults are radio level and exist only for hotspot secure vaps
         if (isVapHotspotSecure(vap_index)) {
-            wifi_radio_interworking_t *def_payload = Get_wifi_radio_interworking_payload(vap_index);
+            wifi_interworking_t *def_payload = Get_wifi_radio_interworking_payload(vap_index);
             if (def_payload != NULL) {
                 pthread_mutex_lock(&g_wifidb->data_cache_lock);
-                memset(def_payload, 0, sizeof(wifi_radio_interworking_t));
+                memset(def_payload, 0, sizeof(wifi_interworking_t));
                 snprintf((char *)def_payload->anqp.anqpParameters, sizeof(def_payload->anqp.anqpParameters), "%s", DEFAULT_ANQP_STR_DATA);
                 snprintf((char *)def_payload->passpoint.hs2Parameters, sizeof(def_payload->passpoint.hs2Parameters), "%s", DEFAULT_PASSPOINT_STR_DATA);
                 pthread_mutex_unlock(&g_wifidb->data_cache_lock);
@@ -8713,7 +8735,12 @@ void wifidb_init_default_value()
             continue;
         }
         wifidb_init_vap_config_default(vap_index, vapInfo, rdkVapInfo);
-        wifidb_init_interworking_config_default(vap_index, &vapInfo->u.bss_info.interworking);
+        if (isVapHotspotSecure(vap_index)) {
+            wifi_interworking_t *iw_payload = Get_wifi_radio_interworking_payload(vap_index);
+            if (iw_payload != NULL) {
+                wifidb_init_interworking_config_default(vap_index, &iw_payload->interworking);
+            }
+        }
         if (isVapHotspot(vap_index)) {
             wifi_util_dbg_print(WIFI_DB,
                 "%s:%d: Updating preassoc and postassoc only for hotspot vaps\n", __func__,

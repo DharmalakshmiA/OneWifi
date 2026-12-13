@@ -262,7 +262,7 @@ webconfig_error_t decode_xfinity_subdoc(webconfig_t *config, webconfig_subdoc_da
     }
 
     for (i = 0; i < params->hal_cap.wifi_prop.numRadios; i++) {
-        wifi_radio_interworking_t *pl = &params->radios[i].interworking_payload;
+        wifi_interworking_t *pl = &params->radios[i].interworking_payload;
         wifi_util_dbg_print(WIFI_WEBCONFIG, "%s:%d: radio:%u passpoint.enable:%d anqp_len:%zu hs2_len:%zu\n", __func__, __LINE__, i,
             pl->passpoint.enable, strnlen((char *)pl->anqp.anqpParameters, sizeof(pl->anqp.anqpParameters)),
             strnlen((char *)pl->passpoint.hs2Parameters, sizeof(pl->passpoint.hs2Parameters)));
