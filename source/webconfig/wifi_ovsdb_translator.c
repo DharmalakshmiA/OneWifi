@@ -1030,9 +1030,15 @@ webconfig_error_t translator_ovsdb_init(webconfig_subdoc_data_t *data)
         wifi_interworking_t *radio_payload =
             &default_decoded_params->radios[radioIndx].interworking_payload;
         memset(radio_payload, 0, sizeof(*radio_payload));
+        // same defaults as wifidb_init_interworking_config_default(): radio 0 stays the disabled
+        // default, the 5G/6G radios carry the hotspot secure defaults
+        radio_payload->interworking.hessOptionPresent = 1;
         snprintf(radio_payload->interworking.hessid, sizeof(radio_payload->interworking.hessid),
             "11:22:33:44:55:66");
-        radio_payload->interworking.venueOptionPresent = 1;
+        if (radioIndx != 0) {
+            radio_payload->interworking.accessNetworkType = 2;
+            radio_payload->interworking.venueOptionPresent = 1;
+        }
         snprintf((char *)radio_payload->anqp.anqpParameters,
             sizeof(radio_payload->anqp.anqpParameters), "%s", DEFAULT_ANQP_STR_DATA);
         snprintf((char *)radio_payload->passpoint.hs2Parameters,
