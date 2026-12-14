@@ -2777,6 +2777,14 @@ wifi_interworking_t * Get_wifi_radio_interworking_payload(uint8_t vapIndex)
     return &l_radio->interworking_payload;
 }
 
+/* Points an AP VAP at the interworking data of the radio it maps to for the next wifi_hal_createVAP().
+ * The pointer must be cleared again right after the call, it must never end up in a stored VAP map. */
+void set_vap_hal_interworking(wifi_vap_info_t *vap)
+{
+    vap->interworking = (vap->vap_mode == wifi_vap_mode_ap) ?
+        Get_wifi_radio_interworking_payload(vap->vap_index) : NULL;
+}
+
 wifi_InterworkingElement_t * Get_wifi_object_interworking_element(uint8_t vapIndex)
 {
     wifi_interworking_t *l_payload = Get_wifi_radio_interworking_payload(vapIndex);

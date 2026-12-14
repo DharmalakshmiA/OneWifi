@@ -252,10 +252,10 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
 #endif /*defined(_WNXL11BWL_PRODUCT_REQ_) && !defined(_PP203X_PRODUCT_REQ_) && !defined(_MERCURY_PRODUCT_REQ_)*/
         enabled = p_tgt_vap_map->vap_array[0].u.bss_info.enabled;
         p_tgt_vap_map->vap_array[0].u.bss_info.enabled &= rdk_vap_info[i].exists;
-        if ((hal_payload != NULL) &&
-            (wifi_hal_setRadioInterworkingPayload(radio_index, hal_payload) != RETURN_OK)) {
-            wifi_util_error_print(WIFI_CTRL, "%s:%d: failed to set interworking payload: radio_index:%d vap_index:%d\n",
-                __func__, __LINE__, radio_index, map->vap_array[i].vap_index);
+        // the HAL copies the payload into the radio it maps to during wifi_hal_createVAP()
+        set_vap_hal_interworking(&p_tgt_vap_map->vap_array[0]);
+        if (hal_payload != NULL) {
+            p_tgt_vap_map->vap_array[0].interworking = hal_payload;
         }
         wifi_util_dbg_print(WIFI_CTRL, "%s:%d: HAL create vap:%s radio:%d interworkingEnabled:%d passpoint.enable:%d\n", __func__, __LINE__,
             map->vap_array[i].vap_name, (int)radio_index,
@@ -268,6 +268,7 @@ int vap_svc_public_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_inf
             ret = RETURN_ERR;
             continue;
         }
+        p_tgt_vap_map->vap_array[0].interworking = NULL;
         p_tgt_vap_map->vap_array[0].u.bss_info.enabled = enabled;
         if (greylist_rfc || ((pcfg != NULL && pcfg->prefer_private))) {
 #ifdef NL80211_ACL

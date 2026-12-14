@@ -465,6 +465,7 @@ wifi_vap_info_map_t* get_wifidb_vap_map(uint8_t radio_index);
 ignite_config_t* get_wifidb_ignite_config(uint8_t radio_index);
 wifi_GASConfiguration_t* get_wifidb_gas_config(void);
 wifi_InterworkingElement_t * Get_wifi_object_interworking_element(uint8_t vapIndex);
+void set_vap_hal_interworking(wifi_vap_info_t *vap);
 wifi_interworking_t * Get_wifi_radio_interworking_payload(uint8_t vapIndex);
 wifi_preassoc_control_t * Get_wifi_object_preassoc_ctrl_parameter(uint8_t vapIndex);
 wifi_postassoc_control_t * Get_wifi_object_postassoc_ctrl_parameter(uint8_t vapIndex);

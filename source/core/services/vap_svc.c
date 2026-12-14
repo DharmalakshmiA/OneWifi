@@ -385,15 +385,7 @@ int vap_svc_start_stop(vap_svc_t *svc, unsigned int radio_index, bool enable)
 #endif /* defined(_WNXL11BWL_PRODUCT_REQ_) && !defined(_PP203X_PRODUCT_REQ_) && !defined(_MERCURY_PRODUCT_REQ_)*/
 
             tgt_vap_map->num_vaps++;
-            if (isVapHotspotSecure(vap_map->vap_array[j].vap_index)) {
-                wifi_interworking_t *payload =
-                    Get_wifi_radio_interworking_payload(vap_map->vap_array[j].vap_index);
-                if ((payload != NULL) &&
-                    (wifi_hal_setRadioInterworkingPayload(i, payload) != RETURN_OK)) {
-                    wifi_util_error_print(WIFI_CTRL, "%s:%d: failed to set interworking payload: radio_index:%d\n",
-                        __func__, __LINE__, i);
-                }
-            }
+            set_vap_hal_interworking(&tgt_vap_map->vap_array[tgt_vap_map->num_vaps - 1]);
         }
         if (wifi_hal_createVAP(i, tgt_vap_map) != RETURN_OK) {
             wifi_util_error_print(WIFI_CTRL,"%s: wifi vap create failure: radio_index:%d\n",__FUNCTION__, i);
@@ -402,6 +394,7 @@ int vap_svc_start_stop(vap_svc_t *svc, unsigned int radio_index, bool enable)
         }
 
         for (j = 0; j < tgt_vap_map->num_vaps; j++) {
+            tgt_vap_map->vap_array[j].interworking = NULL;
             if (tgt_vap_map->vap_array[j].vap_mode != wifi_vap_mode_sta) {
                 tgt_vap_map->vap_array[j].u.bss_info.enabled = enabled[j];
             }

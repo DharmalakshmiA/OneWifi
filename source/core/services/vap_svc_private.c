@@ -149,7 +149,9 @@ int vap_svc_private_update(vap_svc_t *svc, unsigned int radio_index, wifi_vap_in
         converted = repurposed_vap_security_resolve(map->vap_array[i].vap_index,
             &p_tgt_vap_map->vap_array[0].u.bss_info.security, &original);
 
+        set_vap_hal_interworking(&p_tgt_vap_map->vap_array[0]);
         ret = wifi_hal_createVAP(radio_index, p_tgt_vap_map);
+        p_tgt_vap_map->vap_array[0].interworking = NULL;
         if (ret != RETURN_OK) {
             wifi_util_error_print(WIFI_CTRL,"%s: wifi vap create failure: radio_index:%d vap_index:%d\n",__FUNCTION__,
                                                 radio_index, map->vap_array[i].vap_index);
